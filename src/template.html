@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title id="pageTitle">📧 邮件管理</title>
+
+    <!-- ===== Favicon ===== -->
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="shortcut icon" href="https://hg-chat.win/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon.png" />
+
+    <!-- ===== PWA / Web App ===== -->
+    <meta name="apple-mobile-web-app-title" content="__PWA_SHORT_NAME__" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="__PWA_THEME_COLOR__" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- ===== 样式 ===== -->
+    <link rel="stylesheet" href="/style.css?v=14" />
+</head>
+<body>
+
+<button type="button" class="language-switch" id="languageToggle" data-action="toggleLanguage">English</button>
+
+<!-- ===== 登录页面 ===== -->
+<div id="loginPage" class="auth-page">
+    <div class="auth-box">
+        <h2 id="loginTitle">📧 邮件管理</h2>
+        <div id="loginError" class="auth-error"></div>
+        <div id="loginHint" class="auth-hint"></div>
+        <input id="loginEmail" type="email" placeholder="邮箱" />
+        <input id="loginPassword" type="password" placeholder="密码" />
+        <button class="auth-btn" data-action="login">登录</button>
+        <div class="auth-link">还没有账号？<a data-action="showRegister" style="cursor:pointer;">去注册</a></div>
+        <div class="auth-link"><a data-action="showResetRequest" style="cursor:pointer;">忘记密码？</a></div>
+    </div>
+</div>
+
+<!-- ===== 找回密码页面 ===== -->
+<div id="resetPage" class="auth-page" style="display:none;">
+    <div class="auth-box">
+        <h2>找回密码</h2>
+        <div id="resetError" class="auth-error"></div>
+        <div id="resetMsg" class="auth-hint"></div>
+        <div id="resetRequestBlock">
+            <input id="resetEmail" type="email" placeholder="你的邮箱" />
+            <button class="auth-btn" data-action="requestReset">发送重置链接</button>
+        </div>
+        <div id="resetConfirmBlock" style="display:none;">
+            <input id="resetNewPassword" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password" />
+            <input id="resetConfirmPassword" type="password" placeholder="再输入一次" autocomplete="new-password" />
+            <button class="auth-btn" data-action="submitReset">设置新密码</button>
+        </div>
+        <div class="auth-link"><a data-action="showLogin" style="cursor:pointer;">返回登录</a></div>
+    </div>
+</div>
+
+<!-- ===== 注册页面 ===== -->
+<div id="registerPage" class="auth-page" style="display:none;">
+    <div class="auth-box">
+        <h2>注册</h2>
+        <div id="regError" class="auth-error"></div>
+        <div id="regHint" class="auth-hint"></div>
+        <div style="display:flex;align-items:center;gap:4px;margin-bottom:12px;">
+            <input id="regPrefix" type="text" placeholder="登录邮箱前缀（如 alice）" maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin-bottom:0;" />
+            <span style="color:#999;">@</span>
+            <span id="registerDomain" style="color:#666;font-size:14px;"></span>
+        </div>
+        <input id="regRecoveryEmail" type="email" placeholder="找回邮箱（选填）" autocomplete="email" />
+        <div style="margin:-6px 0 12px;color:#999;font-size:12px;">不填写将无法通过邮件找回密码。</div>
+        <input id="regPassword" type="password" placeholder="密码" />
+        <input id="regCode" placeholder="注册码（第一个用户留空）" style="text-transform:uppercase;" />
+        <button class="auth-btn" data-action="register">注册</button>
+        <div class="auth-link">已有账号？<a data-action="showLogin" style="cursor:pointer;">去登录</a></div>
+    </div>
+</div>
+
+<!-- ===== 主应用 ===== -->
+<div id="mainApp" style="display:none;">
+<div class="app">
+    <header>
+        <h1 id="headerTitle">📧 邮件管理</h1>
+        <div>
+            <span class="badge clickable" data-action="openPasswordModal" title="修改自己的密码">🔑 修改密码</span>
+            <span class="badge" id="userBadge">👤 </span>
+            <span class="badge clickable" data-action="logout">🚪 退出</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="sidebar">
+            <button class="compose-btn" data-action="openCompose">✏️ 写新邮件</button>
+
+            <div id="adminPanel" class="admin-panel">
+                <h3>⚙️ 系统设置</h3>
+                <div class="field">
+                    <label>页面标题</label>
+                    <input id="adminTitle" />
+                </div>
+                <div class="field">
+                    <label>自动回复发件邮箱</label>
+                    <div class="email-row">
+                        <input id="adminSenderPrefix" placeholder="noreply" />
+                        <span>@</span>
+                        <span class="domain-part" id="adminSenderDomain">example.com</span>
+                    </div>
+                    <div class="field-hint">仅用于自动回复；手动发信使用当前登录账号邮箱</div>
+                </div>
+                <div class="field">
+                    <label>注册码</label>
+                    <div class="code-row">
+                        <input id="adminRegCode" readonly />
+                        <button class="copy-btn" data-action="copyRegCode">📋 复制</button>
+                        <button data-action="generateRegCode">生成新码</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>自动回复</label>
+                    <div style="display:flex;align-items:center;gap:16px;margin-top:4px;">
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+                            <input type="radio" name="autoReply" value="on" checked /> 开启
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+                            <input type="radio" name="autoReply" value="off" /> 关闭
+                        </label>
+                        <span style="font-size:12px;color:#999;">关闭后收到邮件不会自动回复</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>站外发信</label>
+                    <div style="display:flex;align-items:center;gap:16px;margin-top:4px;">
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+                            <input type="radio" name="sendExternal" value="on" checked /> 允许
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+                            <input type="radio" name="sendExternal" value="off" /> 仅本域
+                        </label>
+                        <span style="font-size:12px;color:#999;">选「仅本域」后普通用户只能发给本域地址（管理员不受限）</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>垃圾邮件隔离区</label>
+                    <div class="field-hint" style="margin-bottom:6px;">被判为垃圾的邮件保留在这里，7 天后自动过期。</div>
+                    <button type="button" data-action="openSpamModal" style="padding:8px 16px;background:#667eea;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">查看隔离区</button>
+                </div>
+                <div class="field">
+                    <label>发件人封禁</label>
+                    <div class="field-hint" style="margin-bottom:6px;">按邮箱或域名拦截指定发件人的来信。</div>
+                    <button type="button" data-action="openBlockModal" style="padding:8px 16px;background:#e74c3c;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">管理封禁列表</button>
+                </div>
+                <div class="field">
+                    <label>修改密码</label>
+                    <div class="field-hint" style="margin-bottom:6px;">密码在页面右上角的「🔑 修改密码」里改，所有用户（含管理员）都一样。</div>
+                    <button type="button" data-action="openPasswordModal" style="padding:8px 16px;background:#667eea;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">打开修改密码</button>
+                </div>
+                <button class="save-btn" data-action="saveAdminSettings">保存设置</button>
+            </div>
+
+            <h2>📊 统计</h2>
+            <div class="stats">
+                <div class="stat-item"><div class="num" id="totalCount">0</div><div class="label">总邮件</div></div>
+                <div class="stat-item"><div class="num" id="repliedCount">0</div><div class="label">本页已回复</div></div>
+            </div>
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
+                <p style="font-size:13px;color:#999;line-height:1.6;">💡 点击邮件查看详情<br/>🔄 自动刷新每 30 秒</p>
+            </div>
+        </div>
+
+        <div class="mail-list">
+            <div class="mail-list-header">
+                <h2>📥 收件箱</h2>
+                <div class="mail-tools">
+                    <input id="mailSearch" type="search" placeholder="搜索主题 / 发件人 / 内容" />
+                    <button class="refresh-btn" data-action="runSearch" title="搜索">🔍</button>
+                    <button class="refresh-btn" data-action="clearSearch" title="清除搜索">✕</button>
+                    <button class="refresh-btn" data-action="loadMails" title="刷新">⟳</button>
+                </div>
+            </div>
+            <div id="mailList"><div class="empty-state"><div class="icon">📭</div><p>暂无邮件</p></div></div>
+            <div class="mail-pager">
+                <button class="page-btn" data-action="prevPage">← 上一页</button>
+                <span id="pageInfo"></span>
+                <button class="page-btn" data-action="nextPage">下一页 →</button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- ===== 写邮件弹窗 ===== -->
+<div class="modal-overlay" id="composeModal">
+    <div class="modal">
+        <div class="modal-header"><h3>✏️ 写邮件</h3><button class="modal-close" data-action="closeCompose">×</button></div>
+        <label>收件人</label><input id="composeTo" placeholder="someone@example.com" />
+        <label>主题</label><input id="composeSubject" placeholder="邮件主题" />
+        <div class="editor-label"><label>内容</label><span class="hint">← 源码 | 预览 → (右边可直接编辑)</span></div>
+        <div class="editor-split">
+            <div class="left"><textarea id="composeHtml" placeholder="写 HTML 源码..."></textarea></div>
+            <div class="right" id="composePreview" contenteditable="true" data-placeholder="👈 左边写源码，或直接在右边编辑文字"></div>
+        </div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;">
+            <label style="font-size:13px;font-weight:600;color:#555;display:block;margin-bottom:4px;">📎 附件</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <input type="file" id="composeAttachment" multiple style="flex:1;padding:6px;font-size:13px;" />
+                <button type="button" data-action="addAttachments" style="padding:6px 16px;background:#667eea;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">添加</button>
+            </div>
+            <div id="attachmentList" style="margin-top:6px;font-size:12px;color:#999;"></div>
+            <div style="font-size:11px;color:#aaa;margin-top:4px;">总大小不超过 10MB，支持所有文件格式</div>
+        </div>
+        <div class="resend-hint" id="resendHint">⚠️ 未配置 Resend API Key，无法发送邮件。<br />请在终端运行：<code>npx wrangler secret put RESEND_API_KEY</code></div>
+        <button class="send-btn" id="composeSendBtn" data-action="sendCompose">📤 发送</button>
+    </div>
+</div>
+
+<!-- ===== 查看邮件弹窗 ===== -->
+<div class="modal-overlay" id="viewModal">
+    <div class="modal" style="max-width:700px;">
+        <div class="modal-header"><h3 id="viewSubject">邮件详情</h3><button class="modal-close" data-action="closeView">×</button></div>
+        <div style="font-size:14px;color:#666;margin-bottom:8px;"><strong>发件人：</strong><span id="viewFrom">-</span></div>
+        <div style="font-size:14px;color:#666;margin-bottom:16px;"><strong>时间：</strong><span id="viewTime">-</span></div>
+        <div id="viewNoReply" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.6;">
+            此发件地址不接收回复。 This sender does not accept replies.
+        </div>
+        <div id="viewBody" style="background:#f8f9fc;padding:16px;border-radius:10px;min-height:100px;white-space:pre-wrap;line-height:1.7;">-</div>
+        <div id="viewAttachments" style="margin-top:12px;padding:12px;background:#f8f9fc;border-radius:8px;display:none;">
+            <strong style="font-size:14px;">📎 附件</strong>
+            <div id="viewAttachmentList" style="margin-top:6px;"></div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="send-btn" style="flex:1;background:#667eea;" data-action="replyFromView">💬 回复</button>
+            <button class="send-btn" style="flex:1;background:#5a6fd6;" data-action="forwardFromView">↪️ 转发</button>
+            <button class="send-btn" style="flex:1;background:#e74c3c;" data-action="deleteFromView">🗑️ 删除</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 修改密码弹窗（所有用户可用，独立于管理员面板） ===== -->
+<div class="modal-overlay" id="passwordModal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header"><h3>🔑 修改密码</h3><button class="modal-close" data-action="closePasswordModal">×</button></div>
+        <div id="pwdError" class="auth-error"></div>
+        <label>当前密码</label>
+        <input id="pwdCurrent" type="password" placeholder="当前使用的密码" autocomplete="current-password" />
+        <label>新密码</label>
+        <input id="pwdNew" type="password" placeholder="至少 6 位" autocomplete="new-password" />
+        <label>确认新密码</label>
+        <input id="pwdConfirm" type="password" placeholder="再输入一次" autocomplete="new-password" />
+        <div style="font-size:12px;color:#999;margin-top:10px;line-height:1.6;">
+            修改成功后，其他设备上的登录会全部失效（当前这台保持登录）。
+        </div>
+        <button class="send-btn" style="margin-top:16px;" data-action="changePassword">保存新密码</button>
+
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid #eee;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:14px;">登录设备</strong>
+                <button class="page-btn" data-action="loadSessions">刷新</button>
+            </div>
+            <div id="sessionList" style="margin-top:8px;font-size:13px;color:#666;">加载中…</div>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid #eee;">
+            <strong style="font-size:14px;color:#c62828;">注销账户</strong>
+            <div style="font-size:12px;color:#999;margin:6px 0 10px;line-height:1.6;">
+                将永久删除账户、登录设备和个人数据。只发给你的邮件及附件会删除；多人邮件会为其他收件人保留。此操作不能撤销。
+            </div>
+            <button class="page-btn" style="color:#c62828;border-color:#e8b4b4;" data-action="openAccountDeleteModal">注销账户</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 注销账户确认 ===== -->
+<div class="modal-overlay" id="deleteAccountModal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header"><h3 style="color:#c62828;">注销账户</h3><button class="modal-close" data-action="closeAccountDeleteModal">×</button></div>
+        <div id="deleteAccountError" style="color:#c62828;display:none;font-size:13px;margin:8px 0;"></div>
+        <div style="font-size:13px;color:#666;line-height:1.6;">
+            账户和仅发给你的邮件将被永久删除。为确认是你本人操作，请输入当前密码，并在下方输入“注销”。
+        </div>
+        <label>当前密码</label>
+        <input id="deleteAccountPassword" type="password" autocomplete="current-password" />
+        <label>输入“注销”确认</label>
+        <input id="deleteAccountConfirmation" type="text" autocomplete="off" />
+        <button id="deleteAccountBtn" class="send-btn" style="margin-top:16px;background:#c62828;" data-action="deleteAccount">永久注销</button>
+    </div>
+</div>
+
+<!-- ===== 垃圾邮件隔离区弹窗（管理员） ===== -->
+<div class="modal-overlay" id="spamModal">
+    <div class="modal" style="max-width:640px;">
+        <div class="modal-header"><h3>🚫 垃圾邮件隔离区</h3><button class="modal-close" data-action="closeSpamModal">×</button></div>
+        <div style="font-size:12px;color:#999;margin-bottom:10px;line-height:1.6;">
+            被判为垃圾的邮件不会直接丢弃，而是保留在这里（7 天后自动过期），
+            既不进任何人的收件箱，附件也不会写入 R2。
+        </div>
+        <div id="spamList" style="font-size:13px;color:#666;">加载中…</div>
+    </div>
+</div>
+
+<!-- ===== 封禁管理弹窗（管理员） ===== -->
+<div class="modal-overlay" id="blockModal">
+    <div class="modal" style="max-width:640px;">
+        <div class="modal-header"><h3>🚫 发件人封禁</h3><button class="modal-close" data-action="closeBlockModal">×</button></div>
+        <div style="font-size:12px;color:#999;margin-bottom:10px;line-height:1.6;">
+            封禁后该邮箱或域名发来的邮件会被直接丢弃（连正文都不入库）。<br />
+            封禁域名会连带拦截其所有子域，例如封禁 <code>example.com</code> 同时拦截 <code>mail.example.com</code>。
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input id="blockTarget" placeholder="邮箱或域名，如 spam@bad.com / bad.com" style="flex:1;" />
+            <input id="blockReason" placeholder="原因（可选）" style="flex:1;" />
+            <button data-action="addBlock" style="padding:8px 16px;background:#e74c3c;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;">封禁</button>
+        </div>
+        <div id="blockList" style="font-size:13px;color:#666;max-height:320px;overflow-y:auto;">加载中…</div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 带版本号：浏览器里可能还留着旧的 no-cache 之前的 app.js 缓存，
+     换 URL 可以直接绕开，避免「旧前端 + 新后端」导致登录失败。
+     以后改动 app.js 只要把这个 v= 的值加一即可。 -->
+<script src="/app.js?v=14"></script>
+</body>
+</html>

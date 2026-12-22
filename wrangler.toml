@@ -1,0 +1,44 @@
+# ⚠️ 这是提交到仓库的模板版本，所有值都是占位符。
+# 本机实际部署用的 wrangler.toml 在上一级目录（源文件夹）里，含真实域名与 KV 命名空间 id，
+# 那个目录不参与上传，所以真实配置不会进仓库。
+# 克隆本仓库后，把下面的占位符替换成你自己的值即可部署。
+
+name = "my-email0-worker"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[route]
+pattern = "mail.example.com/*"
+zone_name = "example.com"
+
+[vars]
+DOMAIN = "example.com"
+ADMIN_ACCOUNT = "admin"
+# Customize installed PWA metadata here.
+PWA_NAME = "My Mail"
+PWA_SHORT_NAME = "Mail"
+PWA_DESCRIPTION = "A lightweight email service"
+PWA_THEME_COLOR = "#667eea"
+PWA_BACKGROUND_COLOR = "#667eea"
+[[kv_namespaces]]
+binding = "EMAIL"
+id = "8a83f20752064b2a8afd9b2a5bd36f15"
+
+[[kv_namespaces]]
+binding = "EMAIL_USER"
+id = "8a83f20752064b2a8afd9b2a5bd36f15"
+
+[[r2_buckets]]
+binding = "ATTACHMENTS"
+bucket_name = "cloud-mail-r2"
+
+# 前端资源以文本形式打包进来。
+# 注意：一旦自己定义 [[rules]]，wrangler 内置的默认规则就全部失效，
+# 所以 .html / .txt 这些原本默认按 Text 处理的也要显式写回来；
+# app.js 则是为了覆盖内置的 ESModule 规则（否则它会被当模块执行而不是当字符串导入）。
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.txt", "**/*.css", "**/app.js"]
+fallthrough = false
